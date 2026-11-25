@@ -50,7 +50,9 @@ from workstation.lerobot_recorder.views import compose_camera_strip, overlay_cam
 logger = logging.getLogger(__name__)
 
 
-_LOCK_PATH = os.path.join(tempfile.gettempdir(), "yam_recorder.lock")
+# Per-account (uid-suffixed): a shared /tmp/yam_recorder.lock owned by another Linux account
+# can't be opened for writing (file mode + fs.protected_regular), which made START raise.
+_LOCK_PATH = os.path.join(tempfile.gettempdir(), f"yam_recorder-{os.getuid()}.lock")
 
 
 def _acquire_singleton_lock() -> Optional[IO]:

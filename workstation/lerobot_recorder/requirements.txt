@@ -37,5 +37,8 @@ imageio[ffmpeg]
 # `yam-data calibrate-agentview` (workstation.lerobot_recorder.charuco): ChArUco board detection.
 # >=4.7 specifically -- charuco.py uses the CharucoDetector/CharucoBoard.matchImagePoints API
 # introduced then; it does not fall back to the pre-4.7 detectMarkers+interpolateCornersCharuco
-# calls, which OpenCV removed. contrib, not the plain `opencv-python`, for cv2.aruco itself.
-opencv-contrib-python>=4.7
+# calls, which OpenCV removed. cv2.aruco (ChArUco) and calibrateHandEye are in core OpenCV since 4.7,
+# so the headless build lerobot already requires is enough. Do NOT add opencv-contrib-python: it installs
+# into the same cv2/ directory (last install wins), and OpenCV 5.x drops top-level cv2.calibrateHandEye.
+# <4.13 matches lerobot 0.4.4's own pin.
+opencv-python-headless>=4.7,<4.13

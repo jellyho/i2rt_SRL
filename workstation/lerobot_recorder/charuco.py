@@ -32,7 +32,7 @@ Intrinsics come from the RealSense devices themselves (``CameraManager.intrinsic
 calibration off the device) rather than a checkerboard sweep — accurate enough for this, and it
 removes a whole separate calibration stage.
 
-Needs ``opencv-contrib-python`` (``cv2.aruco``, specifically the ``CharucoDetector``/
+Needs OpenCV >=4.7,<5 — core ``opencv-python-headless`` is enough, no contrib (``cv2.aruco``, specifically the ``CharucoDetector``/
 ``CharucoBoard.matchImagePoints`` API introduced in OpenCV 4.7 — this does not fall back to the
 pre-4.7 ``aruco.detectMarkers`` + ``interpolateCornersCharuco`` calls, which were removed).
 """
