@@ -28,7 +28,7 @@ from typing import Callable, Dict, List, Optional
 import numpy as np
 
 from workstation.lerobot_recorder import episode_gate as eg
-from workstation.lerobot_recorder.cameras import CameraManager
+from workstation.lerobot_recorder.cameras import make_camera_manager
 from workstation.lerobot_recorder.config import (
     ACTION_DIM,
     CONTROL_MODE,
@@ -51,7 +51,7 @@ class Recorder:
         on_status: Optional[Callable[[dict], None]] = None,
     ) -> None:
         self.cfg = cfg
-        self.cameras = CameraManager(cfg)
+        self.cameras = make_camera_manager(cfg)
         self.robot = PortalBridge(cfg)
         self.gate = EpisodeGate()
         self.writer: Optional[AsyncDatasetWriter] = None

@@ -37,7 +37,7 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 
 from i2rt.serving.teleop_common import handle_button_pressed
 from workstation.lerobot_recorder import theme
-from workstation.lerobot_recorder.cameras import CameraManager
+from workstation.lerobot_recorder.cameras import CameraManager, make_camera_manager
 from workstation.lerobot_recorder.charuco import (
     AgentviewEyeToHandResult,
     BoardSpec,
@@ -490,7 +490,7 @@ def run(
     auto_dwell_s: float = 1.0,
 ) -> int:
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-    cams = CameraManager(cfg)
+    cams = make_camera_manager(cfg)
     cams.start()
     win = CalibrateAgentviewWindow(
         cams,

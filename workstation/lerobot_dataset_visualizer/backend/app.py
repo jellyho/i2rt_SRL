@@ -51,8 +51,9 @@ from pydantic import BaseModel
 logger = logging.getLogger("lerobot-annotate")
 logging.basicConfig(level=logging.INFO)
 
-CACHE_ROOT = Path(os.environ.get("LEROBOT_ANNOTATE_CACHE", "/tmp/lerobot_visualizer_annotate_cache"))
-EXPORT_ROOT = Path(os.environ.get("LEROBOT_ANNOTATE_EXPORT", "/tmp/lerobot_visualizer_annotate_exports"))
+# Per-account defaults (uid-suffixed) so two Linux accounts never share one /tmp dir.
+CACHE_ROOT = Path(os.environ.get("LEROBOT_ANNOTATE_CACHE", f"/tmp/lerobot_visualizer_annotate_cache-{os.getuid()}"))
+EXPORT_ROOT = Path(os.environ.get("LEROBOT_ANNOTATE_EXPORT", f"/tmp/lerobot_visualizer_annotate_exports-{os.getuid()}"))
 
 # --- Schema mirrors src/lerobot/datasets/language.py --------------------------
 

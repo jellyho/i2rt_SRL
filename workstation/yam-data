@@ -40,6 +40,11 @@ cd "$REPO"
 export PYTHONPATH="$REPO:$REPO/policy_serving${PYTHONPATH:+:$PYTHONPATH}"
 
 ENV="${YAM_WS_ENV:-yam_ws}"
+# Miniforge can be installed without shell initialization. Do not fall back
+# silently to system Python when a valid YAM environment already exists.
+if ! command -v conda >/dev/null 2>&1 && [ -x "$HOME/miniforge3/bin/conda" ]; then
+    export PATH="$HOME/miniforge3/bin:$PATH"
+fi
 if command -v conda >/dev/null 2>&1; then
     CONDA_BASE="$(conda info --base 2>/dev/null || echo "$HOME/miniconda3")"
     # shellcheck disable=SC1091

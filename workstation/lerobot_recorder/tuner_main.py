@@ -26,7 +26,12 @@ def main(argv=None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     path = find_rig(args.config)
-    cams = apply_camera_serials(default_cameras(), load_rig(args.config))
+    rig = load_rig(args.config)
+    # This UI controls sensor options directly via pyrealsense2, not only frames.
+    # Keep the failure explicit until a remote controls API is implemented.
+    if not args.mock and (rig.get("camera_transport") or {}).get("backend", "local") == "remote":
+        raise SystemExit("yam-data tune controls local USB devices only; adjust NUC camera options in its config.yaml")
+    cams = apply_camera_serials(default_cameras(), rig)
     for cam in cams:
         cam.width, cam.height, cam.fps = args.width, args.height, args.fps
     cfg = RecorderConfig(cameras=cams, mock=args.mock)
