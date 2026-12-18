@@ -1,0 +1,141 @@
+# SNU YAM rig — EXAMPLE config for NUC-hosted cameras (sanitized; no real serials).
+#
+# Topology: both YAM arms AND all three RealSense cameras are on the NUC; the workstation
+# (recorder GUI, datasets, training) reaches the NUC over a direct wired link.
+#
+#   NUC          192.168.77.2   robot server :11331 (portal)   camera server :11555 (raw RGB8)
+#   workstation  192.168.77.1   yam-data record / deploy / calibrate
+#
+# USE THE SAME FILE ON BOTH MACHINES. The NUC reads `cameras:` to open the devices; the
+# workstation reads the same `cameras:` to validate what arrives (serial + width/height must
+# match, or the receiver rejects the stream). `camera_transport:` is ignored on the NUC.
+#
+# Install it (on each machine), then fill in every "SET_ME":
+#     cp config/examples/snu_nuc_cameras.example.yaml config.yaml
+#     git update-index --skip-worktree config.yaml     # keep your real values out of commits
+# Every tool auto-loads <repo>/config.yaml; most also accept `--config <path>`
+# (`yam-data cams` does not). Get the serials on the NUC with the snippet in
+# docs/snu_yam_setup.md (section "Camera serials").
+#
+# Addresses below are the example point-to-point link; change them if your link differs.
+
+robot:
+  host: 192.168.77.2           # NUC (portal robot server), as seen from the workstation
+  port: 11331
+  channels: { left: can_follower_l, right: can_follower_r }   # persistent CAN names (robot/yam can)
+  arm_type: yam                # yam | big_yam | yam_pro | yam_ultra
+  gripper: linear_4310         # linear_4310 | linear_3507 | crank_4310 | flexible_4310 | no_gripper
+  leader_gripper: yam_teaching_handle
+policy:
+  host: 127.0.0.1              # websocket policy server (for the bridge)
+  port: 8000
+
+# Workstation only: where camera frames come from. `backend: local` = USB cameras on the
+# workstation (upstream behaviour); `remote` = the NUC camera server (`robot/yam camera`).
+camera_transport:
+  backend: remote
+  host: 192.168.77.2
+  port: 11555
+
+control:                       # overrides i2rt/serving/control_config (robot server) — upstream defaults
+  bilateral_kp: 0.0
+  fine_grained_scale: 0.4
+  fine_grained_button: left.0
+  fine_recenter_speed: 0.15
+  fine_recenter_kp: 1.0
+  fine_recenter_max_following_error: 0.05
+  fine_recenter_tolerance: 0.1
+  fine_recenter_dwell: 0.2
+  fine_recenter_timeout: 30.0
+  ramp_speed: 0.6
+  engage_time: 2.0
+  home_speed: 0.6
+  engage_thr: 0.4
+  release_thr: 0.3
+  dwell: 0.5
+  gate_joints: [1]
+  leader_grav_comp_kd: [0.000, 0.000, 0.000, 0.0001, 0.0001, 0.0001]
+  leader_coulomb_friction: [0.55, 0.4, 0.8, 0.07, 0.07, 0.07]
+
+cameras:                       # RealSense serials by ROLE. Roles are dataset keys — never swap them.
+  # Exposure is locked on every camera. The option values below are upstream's starting points;
+  # retune for your lighting (tune on the NUC locally: `yam-data tune` refuses a remote backend).
+  # Units differ by model: D455 RGB exposure counts 100 us steps, D405 (stereo-derived color)
+  # counts 1 us steps — never copy a value between the two models.
+  agentview:                   # D455, third-person view
+    serial: "SET_ME"
+    width: 640
+    height: 480
+    fps: 30
+    options:
+      enable_auto_exposure: 0
+      exposure: 115
+      gain: 64
+      enable_auto_white_balance: 0
+      white_balance: 4300
+    # extrinsic: written by `yam-data calibrate`; recalibrate after moving or replacing the camera
+  wrist_left:                  # D405 on the LEFT follower wrist (check physically, not by serial order)
+    serial: "SET_ME"
+    width: 640
+    height: 480
+    fps: 30
+    options:
+      enable_auto_exposure: 0
+      exposure: 16389
+      gain: 16
+      enable_auto_white_balance: 0
+      white_balance: 4600
+  wrist_right:                 # D405 on the RIGHT follower wrist; keep options in sync with wrist_left
+    serial: "SET_ME"
+    width: 640
+    height: 480
+    fps: 30
+    options:
+      enable_auto_exposure: 0
+      exposure: 16389
+      gain: 16
+      enable_auto_white_balance: 0
+      white_balance: 4600
+
+recorder:
+  repo_id: SET_ME/yam_demo     # <hf_user_or_org>/<dataset_name>; local dir name under `root`
+  root: ~/lerobot_data         # on the WORKSTATION
+  fps: 30
+  min_free_gb: 1.0
+  source: teleop               # teleop | dagger | eval | deploy
+  format: lerobot
+  rl_features: false
+  reward_mode: sparse
+  discount_factor: 0.99
+  review_before_save: false    # true = hold each episode for Keep/Delete in the GUI
+  auto_arm: true
+  reference_live_alpha: 0.5
+  encoding_backend: torchcodec
+  torchcodec_max_used_vram_gb: 5.0
+  vcodec: auto
+  encoder_threads: 0
+  batch_encoding_size: 1
+  image_writer_threads: 12
+  image_writer_processes: 0
+  buttons:                     # TELEOP: "<side>.<index>" -> success | fail | discard (upper=0, lower=1)
+    left.1: success            # left lower  -> success + home
+    right.1: fail              # right lower -> fail + home
+    right.0: discard           # right upper -> discard + home (episode is not saved)
+
+deploy:                        # policy-driven modes — robot server (upstream defaults)
+  buttons:
+    left.0: rollout_toggle
+    left.1: intervention_toggle
+    right.0: success_home
+    right.1: fail_home
+
+tasks:
+  - "pick up the cap and close the bottle"
+
+calibration:
+  board:                       # ChArUco board — MUST match the printed board (measure it)
+    squares_x: 14
+    squares_y: 9
+    square_length_m: 0.02
+    marker_length_m: 0.015
+    dictionary: "DICT_5X5_50"
