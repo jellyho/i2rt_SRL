@@ -30,6 +30,9 @@ export PATH="$HOME/.local/bin:$PATH"
 export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
 
 run() {
+    if [ -x "$REPO/.venv/bin/python" ]; then
+        exec "$REPO/.venv/bin/python" -m "$@"
+    fi
     if [ -n "${YAM_NO_UV:-}" ] || ! command -v uv >/dev/null 2>&1; then
         exec python -m "$@"
     fi
@@ -39,6 +42,7 @@ run() {
 cmd="${1:-}"
 shift || true
 case "$cmd" in
+    camera)  run workstation.lerobot_recorder.remote_camera_server --host 192.168.77.2 --port 11555 --fps 30 "$@" ;;
     teleop)  run i2rt.serving.run_robot_server teleop  "$@" ;;
     deploy)  run i2rt.serving.run_robot_server deploy  "$@" ;;
     dagger)  run i2rt.serving.run_robot_server deploy  "$@" ;;   # old name, still works
@@ -46,7 +50,7 @@ case "$cmd" in
     can)     exec bash "$REPO/robot/setup_can_ids.sh" "$@" ;;
     canup)   exec bash "$REPO/robot/reset_all_can.sh" "$@" ;;
     *)
-        echo "usage: yam {teleop|deploy|wrapper|can|canup} [args]" >&2
+        echo "usage: yam {camera|teleop|deploy|wrapper|can|canup} [args]" >&2
         exit 2
         ;;
 esac

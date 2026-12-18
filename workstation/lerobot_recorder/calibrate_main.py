@@ -33,7 +33,7 @@ from typing import Optional, Sequence
 from i2rt.serving.rig_config import Resolver, apply_camera_serials, find_rig, load_rig
 from i2rt.serving.robot_client import RobotClient
 from workstation.lerobot_recorder.charuco import BoardSpec
-from workstation.lerobot_recorder.config import RecorderConfig, default_cameras
+from workstation.lerobot_recorder.config import RecorderConfig, apply_camera_transport, default_cameras
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -98,7 +98,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     cams = [c for c in cams if c.key == "agentview"]  # eye-to-hand uses agentview only
     for cam in cams:
         cam.width, cam.height, cam.fps = args.width, args.height, args.fps
-    cfg = RecorderConfig(cameras=cams, mock=args.mock)
+    cfg = apply_camera_transport(RecorderConfig(cameras=cams, mock=args.mock), rig)
 
     robot = None
     if not args.mock:

@@ -133,6 +133,11 @@ class RecorderConfig:
     # Robot link: the YAM robot machine running i2rt.serving.run_robot_server (portal).
     robot_host: str = "127.0.0.1"
     robot_port: int = 11331
+    # Physical RealSense cameras on the workstation (local), or network camera
+    # server running on the NUC (remote). Applies to record/deploy/calibrate.
+    camera_backend: str = "local"  # local | remote
+    camera_host: str = "127.0.0.1"
+    camera_port: int = 11555
     # What drives episode gating + the recorded action:
     #   "teleop" -> gate on teleop_state (ENGAGED..IDLE), action = applied command
     #   "dagger" -> gate on the complete policy rollout, action = executed command;
@@ -211,4 +216,28 @@ def apply_recorder_section(cfg: RecorderConfig, rec_section) -> RecorderConfig:
     cfg.image_writer_threads = int(g("image_writer_threads", cfg.image_writer_threads))
     cfg.image_writer_processes = int(g("image_writer_processes", cfg.image_writer_processes))
     cfg.reference_live_alpha = min(max(float(g("reference_live_alpha", cfg.reference_live_alpha)), 0.0), 1.0)
+    return cfg
+
+
+def apply_camera_transport(cfg: RecorderConfig, rig: dict) -> RecorderConfig:
+    """Optional workstation camera source; doesn't change existing local configs.
+
+    camera_transport:
+      backend: remote
+      host: 192.168.77.2
+      port: 11555
+    """
+    entry = (rig or {}).get("camera_transport", {}) or {}
+    if not isinstance(entry, dict):
+        raise ValueError("camera_transport must be a YAML mapping")
+    backend = str(entry.get("backend", "local")).lower()
+    if backend not in {"local", "remote"}:
+        raise ValueError("camera_transport.backend must be local or remote")
+    host = str(entry.get("host", cfg.camera_host)).strip()
+    port = entry.get("port", cfg.camera_port)
+    if not host or isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        raise ValueError("invalid camera_transport host/port")
+    cfg.camera_backend = backend
+    cfg.camera_host = host
+    cfg.camera_port = port
     return cfg

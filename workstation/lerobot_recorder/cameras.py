@@ -332,6 +332,17 @@ class CameraManager:
         except Exception:
             pass  # stay unhealthy; will retry on the next interval
 
+    def health_by_key(self) -> Dict[str, bool]:
+        """Per-camera capture health, including whether a real frame has arrived."""
+        if self.cfg.mock:
+            return {spec.key: True for spec in self.specs}
+        with self._cap_lock:
+            delivered = set(self._last)
+        return {
+            spec.key: spec.key in delivered and bool(self._healthy.get(spec.key, False))
+            for spec in self.specs
+        }
+
     @property
     def healthy(self) -> bool:
         """True iff every camera has delivered at least one frame AND is currently delivering.
@@ -389,6 +400,14 @@ class CameraManager:
         return out
 
 
+def make_camera_manager(cfg: RecorderConfig):
+    """Keep the Recorder/GUI/Writer camera interface independent of the connection."""
+    if not cfg.mock and cfg.camera_backend == "remote":
+        from workstation.lerobot_recorder.remote_cameras import RemoteCameraManager
+        return RemoteCameraManager(cfg)
+    return CameraManager(cfg)
+
+
 def detect_cameras(cfg: RecorderConfig) -> Dict:
     """Lightweight presence check for the configured cameras — no streaming.
 
@@ -398,6 +417,9 @@ def detect_cameras(cfg: RecorderConfig) -> Dict:
     total = len(cfg.cameras)
     if cfg.mock:
         return {"found": total, "total": total, "missing": []}
+    if cfg.camera_backend == "remote":
+        from workstation.lerobot_recorder.remote_cameras import probe_remote
+        return probe_remote(cfg)
     try:
         import pyrealsense2 as rs
 
@@ -422,6 +444,22 @@ def detect_cameras(cfg: RecorderConfig) -> Dict:
 
 
 def _list_devices() -> None:
+    # On a remote-camera workstation, the original `yam-data cams` command
+    # must report NUC roles rather than looking for nonexistent local USB gear.
+    from i2rt.serving.rig_config import apply_camera_serials, load_rig
+    from workstation.lerobot_recorder.config import apply_camera_transport, default_cameras
+
+    rig = load_rig(None)
+    cfg = apply_camera_transport(RecorderConfig(cameras=apply_camera_serials(default_cameras(), rig)), rig)
+    if cfg.camera_backend == "remote":
+        status = detect_cameras(cfg)
+        for spec in cfg.cameras:
+            state = "OK" if spec.key not in status["missing"] else "missing / mismatch / offline"
+            print(f"{spec.key:16s}  NUC={cfg.camera_host}:{cfg.camera_port}  serial={spec.serial}  {state}")
+        if status.get("error"):
+            print("remote camera server:", status["error"])
+        return
+
     import pyrealsense2 as rs
 
     devs = rs.context().query_devices()
