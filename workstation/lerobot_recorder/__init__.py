@@ -2,11 +2,11 @@
 
 Runs on the **workstation** (a different machine / Python env than the YAM
 robot): it connects to the YAM robot server **remotely over portal** (plain TCP),
-reads the three RealSense cameras locally, and records LeRobot episodes that
+reads the three RealSense cameras locally or from a NUC camera server, and records LeRobot episodes that
 auto-start/stop from the teleop gate signal (the robot snapshot's
 ``teleop_state``).
 
-It needs ``i2rt`` (for the portal ``RobotClient``), ``pyrealsense2`` (cameras),
-``lerobot`` (dataset), and ``PyQt`` (GUI). See ``requirements.txt`` and
+It needs ``i2rt`` (for the portal ``RobotClient``), ``lerobot`` (dataset),
+and ``PyQt`` (GUI); local cameras also need ``pyrealsense2``. See ``requirements.txt`` and
 ``README.md``.
 """

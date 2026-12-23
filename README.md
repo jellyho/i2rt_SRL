@@ -1,5 +1,8 @@
 # I2RT Python API
 
+> **Cameras plugged into the NUC instead of the workstation?** Setup, the commands for each mode,
+> and troubleshooting are in [docs/snu_yam_setup.md](docs/snu_yam_setup.md).
+
 A Python client library for interacting with [I2RT](https://i2rt.com/) products — designed for learning-based robotics, teleoperation, and real-world deployment.
 
 [![I2RT](https://github.com/user-attachments/assets/025ac3f0-7af1-4e6f-ab9f-7658c5978f92)](https://i2rt.com/)

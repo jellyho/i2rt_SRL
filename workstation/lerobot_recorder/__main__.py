@@ -13,7 +13,7 @@ import sys
 from typing import List, Optional
 
 from i2rt.serving.rig_config import Resolver, apply_camera_serials, load_rig, teleop_button_outcomes
-from workstation.lerobot_recorder.config import RecorderConfig, apply_recorder_section, default_cameras
+from workstation.lerobot_recorder.config import RecorderConfig, apply_camera_transport, apply_recorder_section, default_cameras
 
 
 def build_config(argv: Optional[List[str]] = None) -> RecorderConfig:
@@ -97,6 +97,7 @@ def build_config(argv: Optional[List[str]] = None) -> RecorderConfig:
     cfg.button_map = teleop_button_outcomes(rig)
     cfg.expected_robot_mode = "teleop"  # the engage gate only exists in the teleop controller
     apply_recorder_section(cfg, rec_section)
+    apply_camera_transport(cfg, rig)
     return cfg
 
 

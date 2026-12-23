@@ -19,7 +19,7 @@ import sys
 from typing import List, Optional, Tuple
 
 from i2rt.serving.rig_config import Resolver, apply_camera_serials, load_rig
-from workstation.lerobot_recorder.config import RecorderConfig, apply_recorder_section, default_cameras
+from workstation.lerobot_recorder.config import RecorderConfig, apply_camera_transport, apply_recorder_section, default_cameras
 from workstation.lerobot_recorder.deploy_gui import DeployGUI
 from workstation.policy_bridge.config import BridgeConfig
 
@@ -135,6 +135,7 @@ def build_configs(
         auto_arm=auto_arm,
     )
     apply_recorder_section(recorder_cfg, rec_section)
+    apply_camera_transport(recorder_cfg, rig)
     recorder_cfg.expected_robot_mode = "deploy"  # only that controller accepts policy actions
 
     bridge_cfg = BridgeConfig(
